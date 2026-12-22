@@ -55,7 +55,9 @@
       <p class="kicker">കേരള ഓട്ടം</p>
       <h1>KERALA <span>RUN</span></h1>
       <p class="tagline">Dash down the village road. Grab golden coconuts.</p>
+      <input id="player-name" type="text" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="nickname">
       <button id="start-btn" class="primary" type="button">Start Game</button>
+      <button id="board-btn" class="secondary" type="button">🏆 Leaderboard</button>
       <div class="how">
         <div><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd><span>Change lane</span></div>
         <div><kbd>W</kbd><kbd>↑</kbd><kbd>Space</kbd><span>Jump crates, rocks, barriers</span></div>
@@ -85,8 +87,19 @@
         <div><span>Coconuts</span><strong id="over-coconuts">0</strong></div>
         <div><span>Best</span><strong id="over-best">0</strong></div>
       </div>
+      <p id="over-rank" role="status"></p>
       <button id="restart-btn" class="primary" type="button">Restart</button>
+      <button id="over-board-btn" class="secondary" type="button">🏆 Leaderboard</button>
       <button id="home-btn" class="secondary" type="button">Main Menu</button>
+    </div>
+  </section>
+
+  <section id="board" class="screen">
+    <div class="panel">
+      <h2>Top 10</h2>
+      <p id="board-note" role="status"></p>
+      <ol id="board-list"></ol>
+      <button id="board-back" class="primary" type="button">Back</button>
     </div>
   </section>
 
