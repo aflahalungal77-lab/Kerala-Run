@@ -1510,19 +1510,19 @@ class Leaderboard {
     } catch (e) { return []; }
   }
 
-  // Sorted top 10 with one entry per name: that player's best score.
+  // Every player, best first, with one entry per name: that player's best score.
   rank(rows) {
     const best = new Map();
     for (const r of rows) {
       if (!r || typeof r.name !== 'string' || typeof r.score !== 'number') continue;
       if (!best.has(r.name) || r.score > best.get(r.name)) best.set(r.name, r.score);
     }
-    return [...best].map(([name, score]) => ({ name, score })).sort((a, b) => b.score - a.score).slice(0, 10);
+    return [...best].map(([name, score]) => ({ name, score })).sort((a, b) => b.score - a.score);
   }
 
   async submit(name, score) {
     if (score <= 0) return;
-    storage.set('keralaRunBoard', JSON.stringify(this.rank([...this.local(), { name, score }])));
+    storage.set('keralaRunBoard', JSON.stringify(this.rank([...this.local(), { name, score }]).slice(0, 500)));
     const res = await fetch(DB_URL + '/scores.json', { method: 'POST', body: JSON.stringify({ name, score }) });
     if (!res.ok) throw new Error('Could not save score: ' + res.status);
   }
@@ -1530,7 +1530,7 @@ class Leaderboard {
   // Resolves to { rows, online }.
   async top() {
     try {
-      const res = await fetch(DB_URL + '/scores.json?orderBy="score"&limitToLast=200', { cache: 'no-store' });
+      const res = await fetch(DB_URL + '/scores.json', { cache: 'no-store' });
       if (!res.ok) throw new Error('Could not load scores: ' + res.status);
       return { rows: this.rank(Object.values((await res.json()) || {})), online: true };
     } catch (e) {
@@ -1583,6 +1583,7 @@ class UI {
   setBoard(rows, me, note) {
     $('board-note').textContent = note;
     const list = $('board-list');
+    const scrolled = list.scrollTop;
     list.textContent = '';
     for (const row of rows) {
       const li = document.createElement('li');
@@ -1594,6 +1595,7 @@ class UI {
       li.append(name, score);
       list.append(li);
     }
+    list.scrollTop = scrolled;
   }
 
   setMuted(m) {
@@ -1618,6 +1620,7 @@ class Game {
     this.ui = new UI();
     this.board = new Leaderboard();
     this.boardOpen = false;
+    this.showAll = false;
     this.boardTimer = 0;
     this.runId = 0;
     this.pending = Promise.resolve();
@@ -1662,7 +1665,7 @@ class Game {
     if (run !== this.runId) return;
     const place = rows.findIndex((r) => r.name === name) + 1;
     if (!saved || !online) rank.textContent = 'Saved on this device only. Online leaderboard not reachable.';
-    else rank.textContent = place ? `${name}, you are #${place} on the leaderboard` : `${name}, beat the top 10 next run!`;
+    else rank.textContent = place ? `${name}, you are #${place} on the leaderboard` : `${name}, play again to get on the leaderboard!`;
   }
 
   // Reloads every 10 seconds while the leaderboard is on screen.
@@ -1673,13 +1676,24 @@ class Game {
     if (!this.boardOpen) return;
     const note = !online ? 'Offline: scores on this device'
       : rows.length ? 'Live: all players' : 'No scores yet. Be the first!';
-    this.ui.setBoard(rows, this.playerName, note);
+    $('board-title').textContent = this.showAll ? `All gamers (${rows.length})` : 'Top 10';
+    $('board-all').textContent = this.showAll ? 'Top 10' : 'All gamers';
+    this.ui.setBoard(this.showAll ? rows : rows.slice(0, 10), this.playerName, note);
     clearTimeout(this.boardTimer);
     this.boardTimer = setTimeout(() => this.refreshBoard(), 10000);
   }
 
+  toggleAll() {
+    this.showAll = !this.showAll;
+    $('board-list').scrollTop = 0;
+    this.refreshBoard();
+  }
+
   openBoard() {
     this.boardOpen = true;
+    this.showAll = false;
+    $('board-title').textContent = 'Top 10';
+    $('board-all').textContent = 'All gamers';
     this.ui.setBoard([], '', 'Loading…');
     this.ui.show('board');
     this.refreshBoard();
@@ -1845,6 +1859,7 @@ function bindControls(game) {
   click('board-btn', () => game.openBoard());
   click('over-board-btn', () => game.openBoard());
   click('board-back', () => game.closeBoard());
+  click('board-all', () => game.toggleAll());
   click('restart-btn', () => game.start());
   click('home-btn', () => game.menu());
   click('quit-btn', () => game.menu());

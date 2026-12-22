@@ -171,9 +171,11 @@ kbd {
 }
 #over-rank { min-height: 1.5em; margin-bottom: 8px; color: var(--yellow); }
 #board-note { margin-bottom: 8px; font-size: .85rem; opacity: .8; }
-#board-list { list-style: none; counter-reset: rank; margin-bottom: 18px; text-align: left; }
+#board-list { list-style: none; counter-reset: rank; margin-bottom: 18px; text-align: left; max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
+#board-all { margin: 0 0 12px; }
+#board-list span { min-width: 0; overflow-wrap: anywhere; }
 #board-list li { counter-increment: rank; display: flex; gap: 10px; padding: 3px 12px; border-radius: 10px; }
-#board-list li::before { content: counter(rank) "."; min-width: 1.8em; opacity: .7; }
+#board-list li::before { content: counter(rank) "."; min-width: 2.4em; opacity: .7; }
 #board-list li:nth-child(odd) { background: rgba(0, 0, 0, .22); }
 #board-list li.me { background: rgba(255, 201, 51, .3); }
 #board-list strong { margin-left: auto; color: var(--yellow); }
