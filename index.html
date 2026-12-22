@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Kerala Run</title>
+  <meta name="claude:search" content="Kerala Run is a 3D endless runner game set on a Kerala village road, in the style of Subway Surfers. Players switch lanes, jump and slide past obstacles and collect golden coconuts.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-chettan-2@5/600.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-chettan-2@5/800.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Kerala Run game view"></canvas>
+
+  <div id="loading" class="screen show">
+    <div class="panel small">
+      <div class="spinner"></div>
+      <p id="loading-text">Loading the village…</p>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="stats">
+      <div class="chip score"><span class="label">Score</span><strong id="hud-score">0</strong></div>
+      <div class="chip"><span class="coco" aria-hidden="true"></span><strong id="hud-coconuts">0</strong></div>
+      <div class="chip"><span class="label">Distance</span><strong id="hud-distance">0 m</strong></div>
+    </div>
+    <div class="buttons">
+      <button class="icon mute" type="button" aria-label="Mute sound">🔊</button>
+      <button id="pause-btn" class="icon" type="button" aria-label="Pause game">❚❚</button>
+    </div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <div class="pad">
+      <button type="button" data-action="left" aria-label="Move left">◀</button>
+      <button type="button" data-action="right" aria-label="Move right">▶</button>
+    </div>
+    <div class="pad">
+      <button type="button" data-action="slide" aria-label="Slide">▼<small>Slide</small></button>
+      <button type="button" data-action="jump" aria-label="Jump">▲<small>Jump</small></button>
+    </div>
+  </div>
+
+  <section id="menu" class="screen">
+    <button class="icon mute corner" type="button" aria-label="Mute sound">🔊</button>
+    <div class="panel">
+      <p class="kicker">കേരള ഓട്ടം</p>
+      <h1>KERALA <span>RUN</span></h1>
+      <p class="tagline">Dash down the village road. Grab golden coconuts.</p>
+      <button id="start-btn" class="primary" type="button">Start Game</button>
+      <div class="how">
+        <div><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd><span>Change lane</span></div>
+        <div><kbd>W</kbd><kbd>↑</kbd><kbd>Space</kbd><span>Jump crates, rocks, barriers</span></div>
+        <div><kbd>S</kbd><kbd>↓</kbd><span>Slide under banners</span></div>
+        <div><kbd>P</kbd><span>Pause</span></div>
+        <p>On a phone, swipe or use the on-screen buttons. Carts and red signs can't be jumped, so switch lanes.</p>
+      </div>
+      <p class="best">Best score <strong id="menu-best">0</strong></p>
+    </div>
+  </section>
+
+  <section id="pause" class="screen">
+    <div class="panel small">
+      <h2>Paused</h2>
+      <button id="resume-btn" class="primary" type="button">Resume</button>
+      <button id="quit-btn" class="secondary" type="button">Main Menu</button>
+    </div>
+  </section>
+
+  <section id="over" class="screen">
+    <div class="panel">
+      <h2 class="danger">GAME OVER</h2>
+      <p id="new-best" class="ribbon hidden">New best score!</p>
+      <div class="final"><span>Final score</span><strong id="over-score">0</strong></div>
+      <div class="grid">
+        <div><span>Distance</span><strong id="over-distance">0 m</strong></div>
+        <div><span>Coconuts</span><strong id="over-coconuts">0</strong></div>
+        <div><span>Best</span><strong id="over-best">0</strong></div>
+      </div>
+      <button id="restart-btn" class="primary" type="button">Restart</button>
+      <button id="home-btn" class="secondary" type="button">Main Menu</button>
+    </div>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
