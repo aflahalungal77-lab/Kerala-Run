@@ -15,6 +15,9 @@ try {
 }
 
 /* =============================== Config =============================== */
+// Shared leaderboard (Firebase Realtime Database). The URL is public; the database rules protect the data.
+const DB_URL = 'https://kerala-run-default-rtdb.asia-southeast1.firebasedatabase.app';
+
 const LANES = [-2.2, 0, 2.2];
 const SEG_LEN = 24;
 const SEG_COUNT = 10;
@@ -1499,21 +1502,40 @@ class AudioManager {
 
 /* =============================== Leaderboard =============================== */
 class Leaderboard {
-  top() {
+  // Scores kept on this device, used when the shared board cannot be reached.
+  local() {
     try {
       const list = JSON.parse(storage.get('keralaRunBoard', '[]'));
       return Array.isArray(list) ? list : [];
     } catch (e) { return []; }
   }
 
-  // Keeps one entry per name: that player's best score.
-  submit(name, score) {
-    const list = this.top();
-    const mine = list.find((r) => r.name === name);
-    if (mine) mine.score = Math.max(mine.score, score);
-    else list.push({ name, score });
-    list.sort((a, b) => b.score - a.score);
-    storage.set('keralaRunBoard', JSON.stringify(list.slice(0, 10)));
+  // Sorted top 10 with one entry per name: that player's best score.
+  rank(rows) {
+    const best = new Map();
+    for (const r of rows) {
+      if (!r || typeof r.name !== 'string' || typeof r.score !== 'number') continue;
+      if (!best.has(r.name) || r.score > best.get(r.name)) best.set(r.name, r.score);
+    }
+    return [...best].map(([name, score]) => ({ name, score })).sort((a, b) => b.score - a.score).slice(0, 10);
+  }
+
+  async submit(name, score) {
+    if (score <= 0) return;
+    storage.set('keralaRunBoard', JSON.stringify(this.rank([...this.local(), { name, score }])));
+    const res = await fetch(DB_URL + '/scores.json', { method: 'POST', body: JSON.stringify({ name, score }) });
+    if (!res.ok) throw new Error('Could not save score: ' + res.status);
+  }
+
+  // Resolves to { rows, online }.
+  async top() {
+    try {
+      const res = await fetch(DB_URL + '/scores.json?orderBy="score"&limitToLast=200', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Could not load scores: ' + res.status);
+      return { rows: this.rank(Object.values((await res.json()) || {})), online: true };
+    } catch (e) {
+      return { rows: this.local(), online: false };
+    }
   }
 }
 
@@ -1596,6 +1618,9 @@ class Game {
     this.ui = new UI();
     this.board = new Leaderboard();
     this.boardOpen = false;
+    this.boardTimer = 0;
+    this.runId = 0;
+    this.pending = Promise.resolve();
     $('player-name').value = storage.get('keralaRunName', '');
     this.best = parseInt(storage.get('keralaRunBest', '0'), 10) || 0;
     this.state = 'menu';
@@ -1626,28 +1651,50 @@ class Game {
   }
 
   // Saves the finished run, then shows where the player stands.
-  saveScore(score) {
+  async saveScore(score) {
+    const run = ++this.runId;
     const name = this.playerName;
-    this.board.submit(name, score);
-    const place = this.board.top().findIndex((r) => r.name === name) + 1;
-    $('over-rank').textContent = place ? `${name}, you are #${place} on the leaderboard` : `${name}, beat the top 10 next run!`;
+    const rank = $('over-rank');
+    rank.textContent = 'Saving score…';
+    this.pending = this.board.submit(name, score).then(() => true, () => false);
+    const saved = await this.pending;
+    const { rows, online } = await this.board.top();
+    if (run !== this.runId) return;
+    const place = rows.findIndex((r) => r.name === name) + 1;
+    if (!saved || !online) rank.textContent = 'Saved on this device only. Online leaderboard not reachable.';
+    else rank.textContent = place ? `${name}, you are #${place} on the leaderboard` : `${name}, beat the top 10 next run!`;
+  }
+
+  // Reloads every 10 seconds while the leaderboard is on screen.
+  async refreshBoard() {
+    clearTimeout(this.boardTimer);
+    await this.pending;
+    const { rows, online } = await this.board.top();
+    if (!this.boardOpen) return;
+    const note = !online ? 'Offline: scores on this device'
+      : rows.length ? 'Live: all players' : 'No scores yet. Be the first!';
+    this.ui.setBoard(rows, this.playerName, note);
+    clearTimeout(this.boardTimer);
+    this.boardTimer = setTimeout(() => this.refreshBoard(), 10000);
   }
 
   openBoard() {
-    const rows = this.board.top();
     this.boardOpen = true;
-    this.ui.setBoard(rows, this.playerName, rows.length ? 'Scores on this device' : 'No scores yet. Be the first!');
+    this.ui.setBoard([], '', 'Loading…');
     this.ui.show('board');
+    this.refreshBoard();
   }
 
   closeBoard() {
     this.boardOpen = false;
+    clearTimeout(this.boardTimer);
     this.ui.show(this.state === 'over' ? 'over' : 'menu');
   }
 
   start() {
     storage.set('keralaRunName', this.playerName);
     $('player-name').blur();
+    this.runId++;
     this.audio.unlock();
     this.resetRun();
     this.state = 'playing';
