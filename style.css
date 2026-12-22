@@ -155,6 +155,29 @@ kbd {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- Name and leaderboard ---------- */
+#player-name {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 201, 51, .7);
+  background: var(--cream);
+  color: var(--green-dark);
+  font: 800 1.1rem var(--font);
+  text-align: center;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#over-rank { min-height: 1.5em; margin-bottom: 8px; color: var(--yellow); }
+#board-note { margin-bottom: 8px; font-size: .85rem; opacity: .8; }
+#board-list { list-style: none; counter-reset: rank; margin-bottom: 18px; text-align: left; }
+#board-list li { counter-increment: rank; display: flex; gap: 10px; padding: 3px 12px; border-radius: 10px; }
+#board-list li::before { content: counter(rank) "."; min-width: 1.8em; opacity: .7; }
+#board-list li:nth-child(odd) { background: rgba(0, 0, 0, .22); }
+#board-list li.me { background: rgba(255, 201, 51, .3); }
+#board-list strong { margin-left: auto; color: var(--yellow); }
+
 /* ---------- HUD ---------- */
 #hud {
   position: fixed;

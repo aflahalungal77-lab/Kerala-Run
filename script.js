@@ -1497,12 +1497,32 @@ class AudioManager {
   }
 }
 
+/* =============================== Leaderboard =============================== */
+class Leaderboard {
+  top() {
+    try {
+      const list = JSON.parse(storage.get('keralaRunBoard', '[]'));
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+
+  // Keeps one entry per name: that player's best score.
+  submit(name, score) {
+    const list = this.top();
+    const mine = list.find((r) => r.name === name);
+    if (mine) mine.score = Math.max(mine.score, score);
+    else list.push({ name, score });
+    list.sort((a, b) => b.score - a.score);
+    storage.set('keralaRunBoard', JSON.stringify(list.slice(0, 10)));
+  }
+}
+
 /* =============================== UI manager =============================== */
 const $ = (id) => document.getElementById(id);
 
 class UI {
   constructor() {
-    this.screens = ['loading', 'menu', 'pause', 'over'].map($);
+    this.screens = ['loading', 'menu', 'pause', 'over', 'board'].map($);
     this.hud = $('hud');
     this.touch = $('touch');
     this.score = $('hud-score');
@@ -1538,6 +1558,22 @@ class UI {
     $('new-best').classList.toggle('hidden', !isNew);
   }
 
+  setBoard(rows, me, note) {
+    $('board-note').textContent = note;
+    const list = $('board-list');
+    list.textContent = '';
+    for (const row of rows) {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      const score = document.createElement('strong');
+      name.textContent = row.name;
+      score.textContent = row.score;
+      li.classList.toggle('me', row.name === me);
+      li.append(name, score);
+      list.append(li);
+    }
+  }
+
   setMuted(m) {
     for (const b of document.querySelectorAll('.mute')) {
       b.textContent = m ? '🔇' : '🔊';
@@ -1558,6 +1594,9 @@ class Game {
     this.cameraController = new CameraController();
     this.audio = new AudioManager();
     this.ui = new UI();
+    this.board = new Leaderboard();
+    this.boardOpen = false;
+    $('player-name').value = storage.get('keralaRunName', '');
     this.best = parseInt(storage.get('keralaRunBest', '0'), 10) || 0;
     this.state = 'menu';
     this.frameTime = 0;
@@ -1582,7 +1621,33 @@ class Game {
 
   get score() { return Math.floor(this.distance) + this.coconuts * 25; }
 
+  get playerName() {
+    return $('player-name').value.trim().slice(0, 16) || 'Player';
+  }
+
+  // Saves the finished run, then shows where the player stands.
+  saveScore(score) {
+    const name = this.playerName;
+    this.board.submit(name, score);
+    const place = this.board.top().findIndex((r) => r.name === name) + 1;
+    $('over-rank').textContent = place ? `${name}, you are #${place} on the leaderboard` : `${name}, beat the top 10 next run!`;
+  }
+
+  openBoard() {
+    const rows = this.board.top();
+    this.boardOpen = true;
+    this.ui.setBoard(rows, this.playerName, rows.length ? 'Scores on this device' : 'No scores yet. Be the first!');
+    this.ui.show('board');
+  }
+
+  closeBoard() {
+    this.boardOpen = false;
+    this.ui.show(this.state === 'over' ? 'over' : 'menu');
+  }
+
   start() {
+    storage.set('keralaRunName', this.playerName);
+    $('player-name').blur();
     this.audio.unlock();
     this.resetRun();
     this.state = 'playing';
@@ -1634,6 +1699,7 @@ class Game {
       storage.set('keralaRunBest', score);
     }
     this.ui.setResults(score, Math.floor(this.distance), this.coconuts, this.best, isNew);
+    this.saveScore(score);
   }
 
   update(dt) {
@@ -1708,7 +1774,7 @@ function bindControls(game) {
   };
 
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || game.boardOpen) return;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       // Let Enter activate whichever button has focus.
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
@@ -1729,6 +1795,9 @@ function bindControls(game) {
 
   const click = (id, fn) => $(id).addEventListener('click', (e) => { e.currentTarget.blur(); fn(); });
   click('start-btn', () => game.start());
+  click('board-btn', () => game.openBoard());
+  click('over-board-btn', () => game.openBoard());
+  click('board-back', () => game.closeBoard());
   click('restart-btn', () => game.start());
   click('home-btn', () => game.menu());
   click('quit-btn', () => game.menu());
